@@ -210,7 +210,7 @@
       computed about as fast as Euclidean distance, with one network pass per robot.</p>
   </div>
   <figure>
-    <img src="img/tradeoff.png" alt="Total distance traveled versus inference time: Euclidean is fast but
+    <img src="tradeoff.png" alt="Total distance traveled versus inference time: Euclidean is fast but
       inaccurate, A* is accurate but slow, DetourNet sits in the desired fast and accurate corner">
   </figure>
 </div>
@@ -219,7 +219,7 @@
 
 <section id="allocation">
 <h2>Multi-robot task allocation</h2>
-<div class="tabs" data-target="alloc" data-prefix="gifs/allocation_">
+<div class="tabs" data-target="alloc" data-prefix="allocation_">
   <button data-k="random">Random</button><button data-k="dense0.25">Dense</button>
   <button data-k="wall">Wall</button><button data-k="maze-cw4">Maze</button>
   <button data-k="warehouse">Warehouse</button>
@@ -230,7 +230,7 @@
     <span class="c-astar" data-m="A*">A*<small class="stat"></small></span>
     <span class="c-euc" data-m="Euclidean">Euclidean<small class="stat"></small></span>
   </div>
-  <img id="alloc" src="gifs/allocation_wall.gif" alt="Allocation with three cost models">
+  <img id="alloc" src="allocation_wall.gif" alt="Allocation with three cost models">
   <div class="legend"><span>&#9650; robot</span><span>&#9679; task</span><span>&#9675; task reached</span>
     <span>dashed: planned path</span><span>32 robots, 32 tasks</span><span>Hungarian allocation</span><span>1 m/s</span></div>
   <figcaption>32 robots are assigned to 32 tasks with the Hungarian method using three cost models. Each robot
@@ -243,7 +243,7 @@
 
 <section id="fields">
 <h2>Predicted distance fields</h2>
-<div class="tabs" data-target="field" data-prefix="gifs/field_">
+<div class="tabs" data-target="field" data-prefix="field_">
   <button data-k="random">Random</button><button data-k="dense">Dense</button>
   <button data-k="wall">Wall</button><button data-k="maze">Maze</button>
   <button data-k="warehouse">Warehouse</button>
@@ -254,7 +254,7 @@
     <span class="c-ours">DetourNet prediction<small>one forward pass</small></span>
     <span class="c-err" data-m="error">Absolute error<small class="stat"></small></span>
   </div>
-  <img id="field" src="gifs/field_wall.gif" alt="Optimal vs predicted distance field">
+  <img id="field" src="field_wall.gif" alt="Optimal vs predicted distance field">
   <div class="legend"><span><i class="sw" style="background:#e74c3c"></i>robot</span><span>dotted: robot's path</span>
     <span><i class="sw" style="background:#d9d9d9"></i>unreachable</span><span><i class="sw" style="background:#000"></i>obstacle</span>
     <span>white lines: distance contours</span></div>
@@ -271,7 +271,7 @@
     <span class="c-ours" data-m="T-UNet">DetourNet (ours)<small class="stat"></small></span>
     <span class="c-astar" data-m="A* (MRTPP)">A*<small class="stat"></small></span>
   </div>
-  <img src="gifs/dynamic.gif" alt="Dynamic re-allocation">
+  <img src="dynamic.gif" alt="Dynamic re-allocation">
   <div class="legend"><span><i class="sw" style="background:#e0453a"></i>temporary blockage (new every 10 s)</span>
     <span><i class="sw" style="background:#1f5fbf"></i>robot</span><span><i class="sw" style="background:#f39c12"></i>open task</span>
     <span><i class="sw" style="background:#4a4a4a"></i>wall</span><span>Wall map, 32 robots</span><span>Hungarian re-allocation</span></div>
@@ -288,7 +288,7 @@
     <span class="c-search" data-m="Search on known map (unknown = free)">Search on known map<small>unknown cells treated as free</small><small class="stat"></small></span>
     <span class="c-ours" data-m="T-UNet-P (ours)">DetourNet-P (ours)<small>learned from partial maps</small><small class="stat"></small></span>
   </div>
-  <img src="gifs/partial.gif" alt="Partly known map">
+  <img src="partial.gif" alt="Partly known map">
   <div class="legend"><span><i class="sw" style="background:#a6b2c6"></i>fog: not yet seen</span>
     <span><i class="sw" style="background:#1a1a1a"></i>known wall</span><span><i class="sw" style="background:#6b6b6b"></i>wall hidden under fog</span>
     <span>&#10005; task</span><span>&#9675; robot start</span><span>Wall map, 32 robots, 15 m sensor range<span id="seen"></span></span><span>1 m/s</span></div>
@@ -303,11 +303,11 @@
 <figure>
   <div class="videos">
     <div><div class="panels" style="--n:1"><span class="c-ours">DetourNet (ours)</span></div>
-      <video src="DetourNet.mp4" poster="img/poster_DetourNet.jpg" controls muted loop playsinline preload="metadata"></video></div>
+      <video src="DetourNet.mp4" poster="poster_DetourNet.jpg" controls muted loop playsinline preload="metadata"></video></div>
     <div><div class="panels" style="--n:1"><span class="c-mpnet">MP-Net</span></div>
-      <video src="MPNet.mp4" poster="img/poster_MPNet.jpg" controls muted loop playsinline preload="metadata"></video></div>
+      <video src="MPNet.mp4" poster="poster_MPNet.jpg" controls muted loop playsinline preload="metadata"></video></div>
     <div><div class="panels" style="--n:1"><span class="c-euc">Euclidean</span></div>
-      <video src="Euclidean4.mp4" poster="img/poster_Euclidean4.jpg" controls muted loop playsinline preload="metadata"></video></div>
+      <video src="Euclidean4.mp4" poster="poster_Euclidean4.jpg" controls muted loop playsinline preload="metadata"></video></div>
   </div>
   <div class="vbar"><button id="vplay">&#9654; Play all together</button><button id="vpause">&#10074;&#10074; Pause all</button></div>
   <figcaption>Four real robots are assigned to four tasks using each cost model, then drive to their tasks.
@@ -319,7 +319,7 @@
 
 <footer><div class="wrap">DetourNet &middot; learned obstacle-aware costs for multi-robot task allocation</div></footer>
 
-<script src="gifs/stats.js"></script>
+<script src="stats.js"></script>
 <script>
   var S = window.GIF_STATS || {};
   function sec(x) { return x < 0.01 ? "&lt;0.01 s" : x.toFixed(2) + " s"; }
@@ -367,7 +367,7 @@
       tabs.querySelectorAll("button").forEach(function (x) { x.classList.remove("on"); });
       b.classList.add("on");
       img.src = tabs.dataset.prefix + b.dataset.k + ".gif";
-      fill(fig, tabs.dataset.prefix.replace("gifs/", "") + b.dataset.k);
+      fill(fig, tabs.dataset.prefix + b.dataset.k);
     }
     tabs.querySelectorAll("button").forEach(function (b) {
       if (img.getAttribute("src") === tabs.dataset.prefix + b.dataset.k + ".gif") show(b);
