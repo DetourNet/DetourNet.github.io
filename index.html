@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DetourNet learns obstacle detours for fast multi-robot task allocation</title>
+<style>
+  :root {
+    --accent: #2b6cb0; --accent-2: #4f46e5; --accent-soft: #e8f0fa; --ink: #1a2230; --muted: #5f6b7a;
+    --line: #e3e7ee; --bg: #f5f7fb; --card: #ffffff; --radius: 14px; --wrap: 1120px;
+    --shadow: 0 1px 2px rgba(16,24,40,.04), 0 8px 24px rgba(16,24,40,.07);
+    --shadow-lift: 0 2px 4px rgba(16,24,40,.05), 0 16px 36px rgba(16,24,40,.12);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+         color: var(--ink); line-height: 1.65; -webkit-font-smoothing: antialiased;
+         background: var(--bg) radial-gradient(1200px 500px at 85% 520px, rgba(79,70,229,.06), transparent 70%); }
+  ::selection { background: #c7dbf5; }
+  .wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 24px; }
+
+  /* Hero band */
+  .hero { position: relative; overflow: hidden; color: #fff; padding: 64px 0 120px;
+          background: linear-gradient(135deg, #0f1f3d 0%, #1e3a8a 45%, #2b6cb0 75%, #4f46e5 100%); }
+  .hero::before { content: ""; position: absolute; inset: 0; opacity: .14;
+                  background-image: linear-gradient(rgba(255,255,255,.6) 1px, transparent 1px),
+                                    linear-gradient(90deg, rgba(255,255,255,.6) 1px, transparent 1px);
+                  background-size: 28px 28px;
+                  -webkit-mask-image: linear-gradient(180deg, #000 10%, transparent 95%);
+                          mask-image: linear-gradient(180deg, #000 10%, transparent 95%); }
+  .hero .wrap { position: relative; }
+  .eyebrow { display: inline-block; font-size: .78rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase;
+             padding: 4px 12px; border-radius: 999px; background: rgba(255,255,255,.14);
+             border: 1px solid rgba(255,255,255,.25); margin-bottom: 18px; }
+  .hero h1 { font-size: clamp(1.8rem, 3.6vw, 2.9rem); line-height: 1.15; margin: 0 0 14px; max-width: 900px;
+             letter-spacing: -0.02em; font-weight: 750; text-wrap: balance; }
+  .hero h1 em { font-style: normal; background: linear-gradient(90deg, #93c5fd, #c4b5fd);
+                -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero .sub { font-size: 1.08rem; color: rgba(255,255,255,.82); margin: 0; max-width: 760px; }
+
+  /* Key numbers */
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 34px; max-width: 760px; }
+  .stats div { background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.2); border-radius: 12px;
+               padding: 12px 16px; backdrop-filter: blur(4px); }
+  .stats b { display: block; font-size: 1.55rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .stats span { font-size: .82rem; color: rgba(255,255,255,.78); line-height: 1.35; display: block; }
+
+  /* Abstract card overlapping the hero */
+  .abstract { position: relative; margin: -76px auto 0; background: var(--card); border: 1px solid var(--line);
+              border-radius: var(--radius); box-shadow: var(--shadow-lift); padding: 26px 32px 26px 36px; overflow: hidden; }
+  .abstract::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px;
+                      background: linear-gradient(180deg, var(--accent), var(--accent-2)); }
+  .abstract .label { display: block; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em;
+                     text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+  .abstract p { margin: 0; text-align: justify; hyphens: auto; font-size: 1.02rem; color: #2d3748; }
+
+  /* Sticky section menu */
+  nav.toc { position: sticky; top: 0; z-index: 10; margin-top: 28px; background: rgba(245,247,251,.82);
+            backdrop-filter: saturate(160%) blur(10px); -webkit-backdrop-filter: saturate(160%) blur(10px);
+            border-bottom: 1px solid var(--line); }
+  nav.toc .wrap { display: flex; gap: 4px; overflow-x: auto; padding-top: 10px; padding-bottom: 10px; scrollbar-width: none; }
+  nav.toc a { flex: none; font-size: .88rem; color: var(--muted); text-decoration: none; padding: 5px 12px;
+              border-radius: 999px; transition: background .15s, color .15s; }
+  nav.toc a:hover { background: #fff; color: var(--accent); box-shadow: 0 1px 3px rgba(16,24,40,.08); }
+  nav.toc a.on { background: var(--accent); color: #fff; }
+
+  main { counter-reset: sec; padding-bottom: 24px; }
+  section { padding-top: 8px; }
+  .note { font-size: 0.9rem; color: var(--muted); margin: 0; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85em;
+         background: #eef1f4; padding: 2px 6px; border-radius: 4px; }
+
+  /* Section headings, numbered */
+  h2 { display: flex; align-items: center; gap: 12px; font-size: 1.45rem; margin: 56px 0 16px;
+       letter-spacing: -0.015em; counter-increment: sec; }
+  h2::before { content: counter(sec, decimal-leading-zero); flex: none; display: grid; place-items: center;
+               width: 38px; height: 38px; border-radius: 10px; font-size: .85rem; font-weight: 700; color: #fff;
+               background: linear-gradient(135deg, var(--accent), var(--accent-2));
+               box-shadow: 0 4px 10px rgba(43,108,176,.3); font-variant-numeric: tabular-nums; }
+  h2::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--line), transparent); }
+
+  /* Map-type tabs */
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+  .tabs button { font: inherit; font-size: 0.88rem; padding: 5px 14px; border: 1px solid var(--line);
+                 background: var(--card); color: var(--ink); border-radius: 999px; cursor: pointer;
+                 transition: background .15s, border-color .15s, color .15s; }
+  .tabs button:hover { border-color: var(--accent); color: var(--accent); }
+  .tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .tabs button.on { background: var(--accent); border-color: var(--accent); color: #fff;
+                    box-shadow: 0 3px 8px rgba(43,108,176,.28); }
+
+  /* Figures as cards */
+  figure { margin: 0 0 8px; padding: 18px; background: var(--card); border: 1px solid var(--line);
+           border-radius: var(--radius); box-shadow: var(--shadow); transition: box-shadow .25s, transform .25s; }
+  main > section > figure:hover { box-shadow: var(--shadow-lift); transform: translateY(-2px); }
+  figure img { display: block; width: 100%; height: auto; border-radius: 8px; background: #fff; }
+  figcaption { font-size: 0.93rem; color: var(--muted); margin: 14px 4px 2px; padding-top: 12px;
+               border-top: 1px dashed var(--line); }
+
+  /* Panel labels and legends written on the page instead of inside the GIFs */
+  .panels { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 6px; padding: 0 1%; margin: 0 0 8px; }
+  .panels span { text-align: center; font-size: 0.88rem; font-weight: 650; color: var(--ink);
+                 background: var(--accent-soft); border-radius: 8px; padding: 6px 8px; line-height: 1.3;
+                 box-shadow: inset 0 -2px 0 rgba(0,0,0,.12), 0 1px 2px rgba(16,24,40,.08);
+                 background-image: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,0)); }
+  /* One colour per method, the same in every section */
+  .panels span[class^="c-"] { color: #fff; }
+  .panels .c-ours   { background: #2b6cb0; }   /* DetourNet / DetourNet-P */
+  .panels .c-astar  { background: #c05621; }   /* A* */
+  .panels .c-euc    { background: #2f855a; }   /* Euclidean */
+  .panels .c-search { background: #975a16; }   /* search on the known map */
+  .panels .c-opt    { background: #6b46c1; }   /* optimal distance field */
+  .panels .c-err    { background: #b83280; }   /* error */
+  .panels .c-mpnet  { background: #4a5568; }   /* MP-Net */
+
+  /* Hardware videos */
+  .videos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .videos .panels { padding: 0; margin: 0 0 6px; }
+  .videos video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover;
+                  border-radius: 8px; background: #000; }
+  .vbar { display: flex; gap: 8px; margin: 12px 4px 0; }
+  .vbar button { font: inherit; font-size: 0.88rem; padding: 5px 14px; border: 1px solid var(--accent);
+                 background: var(--card); color: var(--accent); border-radius: 999px; cursor: pointer; }
+  .vbar button:hover { background: var(--accent); color: #fff; }
+  .videos video { box-shadow: 0 4px 14px rgba(16,24,40,.15); }
+  /* Goal: text beside the trade-off figure */
+  .goal { display: grid; grid-template-columns: 1fr 1.15fr; gap: 28px; align-items: center; padding: 26px 30px; }
+  .goal p { font-size: 1.02rem; }
+  .goal strong { color: var(--accent); }
+  .goal p { margin: 0 0 12px; }
+  .goal p:last-child { margin-bottom: 0; }
+  .goal figure { margin: 0; padding: 0; border: 0; box-shadow: none; }
+  .goal figure:hover { transform: none; box-shadow: none; }
+  .goal figure img { border-radius: 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+  @media (max-width: 800px) { .goal { grid-template-columns: 1fr; } }
+  @media (max-width: 800px) { .videos { grid-template-columns: 1fr; } }
+  .panels small { display: block; font-weight: 400; font-size: 0.78rem; opacity: 0.85; }
+  .panels small.stat { font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .panels small.stat:empty { display: none; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 4px 0; font-size: 0.85rem; color: var(--muted); }
+  .legend span { white-space: nowrap; }
+  .legend > span { background: #f3f5f9; border: 1px solid var(--line); border-radius: 999px; padding: 1px 10px; }
+  .sw { display: inline-block; width: 11px; height: 11px; margin-right: 5px; vertical-align: -1px;
+        border-radius: 2px; border: 1px solid rgba(0,0,0,.25); }
+
+  footer { margin-top: 64px; padding: 28px 0 40px; border-top: 1px solid var(--line); color: var(--muted);
+           font-size: .88rem; text-align: center; }
+
+  @media (max-width: 640px) { .stats { grid-template-columns: 1fr; } }
+  @media (max-width: 640px) {
+    .panels span { font-size: 0.72rem; padding: 3px; }
+    .panels small:not(.stat) { display: none; }
+    .wrap { padding: 0 14px; }
+    .hero { padding: 40px 0 100px; }
+    .abstract { padding: 18px 18px 18px 22px; }
+    h2 { font-size: 1.2rem; margin-top: 40px; }
+    .abstract p { text-align: left; }
+    figure { padding: 8px; }
+  }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <span class="eyebrow">Multi-robot task allocation</span>
+    <h1><em>DetourNet</em> learns obstacle detours for fast multi-robot task allocation</h1>
+    <p class="sub">One network pass per robot gives obstacle-aware costs to every task, close to optimal and
+      fast enough for large teams.</p>
+    <div class="stats">
+      <div><b>Lowest</b><span>total distance with dynamic obstacles and partial observability</span></div>
+      <div><b>16&nbsp;ms</b><span>to compute all costs on a GPU</span></div>
+      <div><b>1 pass</b><span>of the network per robot</span></div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+<div class="abstract">
+<span class="label">Abstract</span>
+<p>Multi-robot task allocation needs the cost of every robot&ndash;task pair, often the length of the shortest
+  collision-free path. Planning every path is slow for large teams, while Euclidean distances are fast but ignore
+  obstacles. We present DetourNet, a U-Net-based cost estimator that predicts, in one forward pass per robot, the
+  detour that obstacles add to the straight-line distance from the robot to every cell of the map. With 128 robots
+  and 128 tasks, DetourNet gives a total distance traveled by robots 0.11% above the optimal allocation, compared
+  with 17.22% for Euclidean costs, in 16&nbsp;ms on a GPU. It also gives the lowest total distance when robots do
+  not share their partial maps, and the lowest makespan with frequent dynamic obstacles. In a real-world experiment
+  with four robots, DetourNet reduces the makespan to 33&nbsp;s, compared with 61&nbsp;s with Euclidean costs and
+  45&nbsp;s with MPNet.</p>
+</div>
+</div>
+
+<nav class="toc"><div class="wrap">
+  <a href="#goal">Goal</a><a href="#allocation">Task allocation</a><a href="#fields">Distance fields</a>
+  <a href="#dynamic">Dynamic obstacles</a><a href="#partial">Partly known maps</a><a href="#hardware">Hardware</a>
+</div></nav>
+
+<main class="wrap">
+
+<section id="goal">
+<h2>Goal</h2>
+<div class="goal card">
+  <div>
+    <p>To split tasks well among a team of robots, the allocator needs to know how far each robot really has to
+      travel to reach each task. Existing cost models force a trade-off. <strong>Euclidean</strong> distance is
+      instant but ignores walls, so robots are sent to tasks that look close but are far away. <strong>A*</strong>
+      gives the true path length but has to plan one path for every robot&ndash;task pair, which becomes slow as
+      the team grows.</p>
+    <p>DetourNet aims for both: costs about as accurate as A* (a low total distance traveled by the robots),
+      computed about as fast as Euclidean distance, with one network pass per robot.</p>
+  </div>
+  <figure>
+    <img src="img/tradeoff.png" alt="Total distance traveled versus inference time: Euclidean is fast but
+      inaccurate, A* is accurate but slow, DetourNet sits in the desired fast and accurate corner">
+  </figure>
+</div>
+
+</section>
+
+<section id="allocation">
+<h2>Multi-robot task allocation</h2>
+<div class="tabs" data-target="alloc" data-prefix="gifs/allocation_">
+  <button data-k="random">Random</button><button data-k="dense0.25">Dense</button>
+  <button data-k="wall">Wall</button><button data-k="maze-cw4">Maze</button>
+  <button data-k="warehouse">Warehouse</button>
+</div>
+<figure data-kind="alloc">
+  <div class="panels" style="--n:3">
+    <span class="c-ours" data-m="T-UNet (ours)">DetourNet (ours)<small class="stat"></small></span>
+    <span class="c-astar" data-m="A*">A*<small class="stat"></small></span>
+    <span class="c-euc" data-m="Euclidean">Euclidean<small class="stat"></small></span>
+  </div>
+  <img id="alloc" src="gifs/allocation_wall.gif" alt="Allocation with three cost models">
+  <div class="legend"><span>&#9650; robot</span><span>&#9679; task</span><span>&#9675; task reached</span>
+    <span>dashed: planned path</span><span>32 robots, 32 tasks</span><span>Hungarian allocation</span><span>1 m/s</span></div>
+  <figcaption>32 robots are assigned to 32 tasks with the Hungarian method using three cost models. Each robot
+    stands still until its method has finished computing the cost matrix (compute time above), then follows its
+    true shortest path at 1 m/s. Mission time = compute time + longest drive. DetourNet's assignment is about as
+    good as A*'s, and it is ready long before A*.</figcaption>
+</figure>
+
+</section>
+
+<section id="fields">
+<h2>Predicted distance fields</h2>
+<div class="tabs" data-target="field" data-prefix="gifs/field_">
+  <button data-k="random">Random</button><button data-k="dense">Dense</button>
+  <button data-k="wall">Wall</button><button data-k="maze">Maze</button>
+  <button data-k="warehouse">Warehouse</button>
+</div>
+<figure data-kind="field">
+  <div class="panels" style="--n:3">
+    <span class="c-opt">Optimal distance</span>
+    <span class="c-ours">DetourNet prediction<small>one forward pass</small></span>
+    <span class="c-err" data-m="error">Absolute error<small class="stat"></small></span>
+  </div>
+  <img id="field" src="gifs/field_wall.gif" alt="Optimal vs predicted distance field">
+  <div class="legend"><span><i class="sw" style="background:#e74c3c"></i>robot</span><span>dotted: robot's path</span>
+    <span><i class="sw" style="background:#d9d9d9"></i>unreachable</span><span><i class="sw" style="background:#000"></i>obstacle</span>
+    <span>white lines: distance contours</span></div>
+  <figcaption>As the robot moves, one forward pass of DetourNet predicts its distance to every cell. Left: optimal
+    distance; middle: prediction; right: absolute error (mean over the whole animation above).</figcaption>
+</figure>
+
+</section>
+
+<section id="dynamic">
+<h2>Dynamic obstacles and re-allocation</h2>
+<figure data-kind="dynamic" data-key="dynamic">
+  <div class="panels" style="--n:2">
+    <span class="c-ours" data-m="T-UNet">DetourNet (ours)<small class="stat"></small></span>
+    <span class="c-astar" data-m="A* (MRTPP)">A*<small class="stat"></small></span>
+  </div>
+  <img src="gifs/dynamic.gif" alt="Dynamic re-allocation">
+  <div class="legend"><span><i class="sw" style="background:#e0453a"></i>temporary blockage (new every 10 s)</span>
+    <span><i class="sw" style="background:#1f5fbf"></i>robot</span><span><i class="sw" style="background:#f39c12"></i>open task</span>
+    <span><i class="sw" style="background:#4a4a4a"></i>wall</span><span>Wall map, 32 robots</span><span>Hungarian re-allocation</span></div>
+  <figcaption>Corridors become blocked during the mission; the team re-plans with DetourNet and with A* on the same
+    blockage schedule. Robots wait while each re-allocation is computed.</figcaption>
+</figure>
+
+</section>
+
+<section id="partial">
+<h2>Partly known maps</h2>
+<figure data-kind="partial" data-key="partial">
+  <div class="panels" style="--n:2">
+    <span class="c-search" data-m="Search on known map (unknown = free)">Search on known map<small>unknown cells treated as free</small><small class="stat"></small></span>
+    <span class="c-ours" data-m="T-UNet-P (ours)">DetourNet-P (ours)<small>learned from partial maps</small><small class="stat"></small></span>
+  </div>
+  <img src="gifs/partial.gif" alt="Partly known map">
+  <div class="legend"><span><i class="sw" style="background:#a6b2c6"></i>fog: not yet seen</span>
+    <span><i class="sw" style="background:#1a1a1a"></i>known wall</span><span><i class="sw" style="background:#6b6b6b"></i>wall hidden under fog</span>
+    <span>&#10005; task</span><span>&#9675; robot start</span><span>Wall map, 32 robots, 15 m sensor range<span id="seen"></span></span><span>1 m/s</span></div>
+  <figcaption>The team only knows what its sensors have seen (fog = unseen). Robots drive their true shortest
+    paths; the gap is the extra total distance over the allocation made with the full map.</figcaption>
+</figure>
+
+</section>
+
+<section id="hardware">
+<h2>Hardware experiment: 4 robots, 4 tasks</h2>
+<figure>
+  <div class="videos">
+    <div><div class="panels" style="--n:1"><span class="c-ours">DetourNet (ours)</span></div>
+      <video src="DetourNet.mp4" poster="img/poster_DetourNet.jpg" controls muted loop playsinline preload="metadata"></video></div>
+    <div><div class="panels" style="--n:1"><span class="c-mpnet">MP-Net</span></div>
+      <video src="MPNet.mp4" poster="img/poster_MPNet.jpg" controls muted loop playsinline preload="metadata"></video></div>
+    <div><div class="panels" style="--n:1"><span class="c-euc">Euclidean</span></div>
+      <video src="Euclidean4.mp4" poster="img/poster_Euclidean4.jpg" controls muted loop playsinline preload="metadata"></video></div>
+  </div>
+  <div class="vbar"><button id="vplay">&#9654; Play all together</button><button id="vpause">&#10074;&#10074; Pause all</button></div>
+  <figcaption>Four real robots are assigned to four tasks using each cost model, then drive to their tasks.
+    The three runs start from the same positions with the same tasks.</figcaption>
+</figure>
+
+</section>
+</main>
+
+<footer><div class="wrap">DetourNet &middot; learned obstacle-aware costs for multi-robot task allocation</div></footer>
+
+<script src="gifs/stats.js"></script>
+<script>
+  var S = window.GIF_STATS || {};
+  function sec(x) { return x < 0.01 ? "&lt;0.01 s" : x.toFixed(2) + " s"; }
+  var FMT = {
+    alloc: function (st) { return "compute " + sec(st.inference_s) + "<br>mission " + st.mission_s.toFixed(1) +
+                                  " s &middot; " + Math.round(st.distance) + " m"; },
+    field: function (st) { return "mean " + st.mean_error.toFixed(2) + " m (" + st.error_pct.toFixed(1) + "%)"; },
+    dynamic: function (st) { return "mission " + st.mission_s.toFixed(0) + " s &middot; " + st.reallocations +
+                                    " re-allocations"; },
+    partial: function (st) { return "distance " + Math.round(st.distance) + " m (+" + st.gap_pct.toFixed(1) +
+                                    "%) &middot; makespan " + Math.round(st.makespan_s) + " s"; }
+  };
+  function fill(fig, key) {
+    var data = S[key] || {};
+    fig.querySelectorAll("[data-m]").forEach(function (el) {
+      var st = el.dataset.m === "error" ? data.mean_error !== undefined && data : data[el.dataset.m];
+      el.querySelector(".stat").innerHTML = st ? FMT[fig.dataset.kind](st) : "";
+    });
+  }
+  document.querySelectorAll("figure[data-key]").forEach(function (fig) { fill(fig, fig.dataset.key); });
+  if (S.partial && S.partial.seen_pct !== undefined)
+    document.getElementById("seen").textContent = ", " + S.partial.seen_pct + "% of the map seen";
+
+  var links = document.querySelectorAll("nav.toc a");
+  var spy = new IntersectionObserver(function (es) {
+    es.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      links.forEach(function (a) { a.classList.toggle("on", a.getAttribute("href") === "#" + e.target.id); });
+    });
+  }, { rootMargin: "-40% 0px -55% 0px" });
+  document.querySelectorAll("main section").forEach(function (sec) { spy.observe(sec); });
+
+  var vids = document.querySelectorAll(".videos video");
+  document.getElementById("vplay").addEventListener("click", function () {
+    vids.forEach(function (v) { v.currentTime = 0; v.play(); });
+  });
+  document.getElementById("vpause").addEventListener("click", function () {
+    vids.forEach(function (v) { v.pause(); });
+  });
+
+  document.querySelectorAll(".tabs").forEach(function (tabs) {
+    var img = document.getElementById(tabs.dataset.target);
+    var fig = img.closest("figure");
+    function show(b) {
+      tabs.querySelectorAll("button").forEach(function (x) { x.classList.remove("on"); });
+      b.classList.add("on");
+      img.src = tabs.dataset.prefix + b.dataset.k + ".gif";
+      fill(fig, tabs.dataset.prefix.replace("gifs/", "") + b.dataset.k);
+    }
+    tabs.querySelectorAll("button").forEach(function (b) {
+      if (img.getAttribute("src") === tabs.dataset.prefix + b.dataset.k + ".gif") show(b);
+      b.addEventListener("click", function () { show(b); });
+    });
+  });
+</script>
+</body>
+</html>
